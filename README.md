@@ -3,6 +3,7 @@
 <div align="center">
   <img src="https://img.shields.io/badge/Release-v3.3--Production-06b6d4?style=for-the-badge&logo=fastapi&logoColor=white" alt="Version 3.3" />
   <img src="https://img.shields.io/badge/Architecture-FastAPI%20%2B%20Vanilla%20JS%20%2B%20SQLite-10b981?style=for-the-badge&logo=python&logoColor=white" alt="Architecture" />
+  <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License MIT" />
   <img src="https://img.shields.io/badge/Scientific%20Benchmark-KDD%202024%20Paper-8b5cf6?style=for-the-badge" alt="KDD 2024" />
   <img src="https://img.shields.io/badge/Calculations-Purely%20Deterministic%20(Local)-f59e0b?style=for-the-badge" alt="Deterministic" />
 </div>
