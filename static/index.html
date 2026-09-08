@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nexora GEO Audit Engine — v3.1</title>
+  <meta name="description" content="Auditor técnico de GEO: calcula métricas matemáticas, gera laudo educacional e prompt pronto para qualquer IA. Baseado em Aggarwal et al. (KDD 2024).">
+  
+  <!-- Google Fonts: Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/static/style.css?v=3.3">
+</head>
+<body>
+
+  <main class="workspace">
+    
+    <!-- Top Navigation Bar: Breadcrumb + Menubar + Marker -->
+    <header class="top-nav">
+      <!-- Breadcrumb Component -->
+      <nav aria-label="Breadcrumb" class="breadcrumb">
+        <ol class="breadcrumb-list">
+          <li class="breadcrumb-item">
+            <a href="/" class="breadcrumb-link">nexora</a>
+          </li>
+          <li class="breadcrumb-separator">/</li>
+          <li class="breadcrumb-item">
+            <a href="#" class="breadcrumb-link">geo-engine</a>
+          </li>
+          <li class="breadcrumb-separator">/</li>
+          <li class="breadcrumb-item">
+            <span class="breadcrumb-page">auditor-matematico</span>
+          </li>
+        </ol>
+      </nav>
+
+      <!-- Ações do Topo -->
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <!-- Botão Guia & Conceitos GEO -->
+        <button type="button" class="btn-guide-accent" id="btn-open-drawer" title="Entenda a teoria, fórmulas e os 9 métodos GEO-bench">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+          <span class="btn-guide-title">Guia & Conceitos GEO</span>
+          <span class="btn-guide-pill">KDD '24</span>
+        </button>
+
+        <!-- Área de Autenticação do Usuário -->
+        <div id="auth-nav-container">
+          <!-- Não logado -->
+          <button type="button" class="btn btn-outline btn-sm" id="btn-open-auth" style="display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.65rem;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Entrar / Cadastrar</span>
+          </button>
+
+          <!-- Logado (inicialmente oculto) -->
+          <div id="user-profile-header" class="hidden" style="display: flex; align-items: center; gap: 0.5rem;">
+            <div class="user-chip" id="user-chip-btn">
+              <span class="user-avatar" id="user-avatar-initials">U</span>
+              <span class="user-name" id="user-display-name">Usuário</span>
+            </div>
+            <button type="button" class="btn-logout" id="btn-logout" title="Sair da conta">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Sair</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Status Marker -->
+        <div class="marker" role="status" aria-label="Status do Motor">
+          <div class="marker-icon"><span class="dot"></span></div>
+          <div class="marker-content" id="marker-version">v3.2 ONLINE</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Grid: Col 1 (Editor) & Col 2 (Inspector) -->
+    <div class="main-grid">
+      
+      <!-- COLUNA 1: ENTRADA E CONTROLES (ESSENCIAL) -->
+      <section class="panel" aria-labelledby="panel-editor-title">
+        <div class="panel-header">
+          <h2 class="panel-title" id="panel-editor-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>Texto para Auditoria</span>
+          </h2>
+          
+          <!-- Presets rápidos -->
+          <div class="presets-row">
+            <span style="font-size: 0.7rem; font-family: var(--font-mono); color: var(--fg-faint);" title="Exemplos prontos para testar">Exemplos:</span>
+            <button type="button" class="preset-btn" data-preset="saas" title="Exemplo de software B2B">SaaS</button>
+            <button type="button" class="preset-btn" data-preset="ecommerce" title="Exemplo de loja virtual">E-com</button>
+            <button type="button" class="preset-btn" data-preset="fintech" title="Exemplo de solução financeira">Fintech</button>
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-top: 0.75rem;">
+          <!-- Field: Texto a Auditar -->
+          <div class="field">
+            <div class="field-label-row">
+              <label for="input-text" class="field-label">
+                <span>Conteúdo do Texto</span>
+              </label>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span class="field-badge" id="input-word-count">0 palavras</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-clear" title="Limpar texto">Limpar</button>
+              </div>
+            </div>
+            <textarea id="input-text" class="textarea" placeholder="Cole aqui seu texto original ou a versão revisada pela IA. O motor calculará as métricas matemáticas, o delta de evolução e o próximo prompt de refinamento." rows="9"></textarea>
+            <span style="font-size: 0.685rem; color: var(--fg-faint); margin-top: -0.15rem;">Cálculo determinístico local baseado em fórmulas matemáticas.</span>
+          </div>
+
+          <!-- Field: Query-Alvo (Intenção de Busca) -->
+          <div class="field">
+            <div class="field-label-row">
+              <label for="input-query" class="field-label">Query-Alvo (Intenção de Busca)</label>
+              <span class="field-badge">Opcional</span>
+            </div>
+            <input type="text" id="input-query" class="input" placeholder="Ex: Qual é a melhor plataforma para automação de marketing B2B?">
+            <span style="font-size: 0.685rem; color: var(--fg-faint); margin-top: -0.15rem;">A pergunta que usuários digitariam na IA. Se vazia, será inferida.</span>
+          </div>
+
+          <!-- Field: Controle de Sessão / Histórico -->
+          <div class="field">
+            <div class="field-label-row">
+              <label for="input-session-id" class="field-label">Sessão & Iteração</label>
+              <span class="field-badge" id="session-badge">Nova sessão</span>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <input type="text" id="input-session-id" class="input" placeholder="Gerado automaticamente na 1ª análise" readonly style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--cyan);">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-new-session" title="Iniciar nova sessão zerada">Nova Sessão</button>
+            </div>
+            <span style="font-size: 0.685rem; color: var(--fg-faint); margin-top: -0.15rem;" id="session-help-text">Ao colar a resposta da IA nesta mesma sessão, o motor calcula a evolução e gera o próximo prompt de refinamento.</span>
+          </div>
+
+          <!-- Botão Único Principal: Auditar Texto -->
+          <button type="button" id="btn-analyze" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem; padding: 0.75rem;">
+            <svg id="btn-analyze-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span id="btn-analyze-label" style="font-size: 0.875rem; font-weight: 600;">Auditar Texto (Cálculo GEO)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- COLUNA 2: LAUDO TÉCNICO & PROMPT ITERATIVO -->
+      <section class="panel" aria-labelledby="panel-inspector-title">
+        <div class="tabs">
+          <!-- Duas Abas Essenciais: Laudo & Prompt e Histórico -->
+          <div class="tabs-list" role="tablist">
+            <button type="button" class="tabs-trigger active" data-tab="laudo" role="tab" aria-selected="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Laudo & Prompt
+            </button>
+            <button type="button" class="tabs-trigger" data-tab="historico" role="tab" aria-selected="false">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Histórico de Versões (<span id="historico-tab-count">0</span>)
+            </button>
+          </div>
+
+          <!-- TAB 1: LAUDO TÉCNICO & PROMPT -->
+          <div class="tabs-content active" id="tab-laudo" role="tabpanel">
+            <div class="synthesis-box">
+
+              <!-- Status Bar -->
+              <div class="terminal-status-bar">
+                <div class="marker">
+                  <div class="marker-icon"><span class="dot" id="terminal-dot" style="background: var(--cyan); box-shadow: 0 0 6px var(--cyan);"></span></div>
+                  <div class="marker-content" id="terminal-status-text">Pronto. Cole seu texto e clique em Auditar Texto.</div>
+                </div>
+              </div>
+
+              <!-- Loading State -->
+              <div id="processing-state" class="processing-state hidden">
+                <div class="processing-header">
+                  <div class="processing-spinner"></div>
+                  <div class="processing-info">
+                    <div class="processing-title" id="processing-title">Calculando métricas matemáticas...</div>
+                    <div class="processing-subtitle" id="processing-subtitle">Análise puramente local — sem chamadas a LLM</div>
+                  </div>
+                </div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="progress-bar-fill"></div>
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div id="empty-state-card" class="empty-state-card">
+                <div class="empty-state-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                  </svg>
+                </div>
+                <h3 class="empty-state-title">Auditor Matemático GEO — Sem Juízos Subjetivos</h3>
+                <p class="empty-state-desc">Cole seu texto para auditar a citabilidade por IA. O motor calcula os números exatos e entrega um prompt pronto para qualquer LLM externa refinar seu conteúdo.</p>
+                <div class="empty-state-steps">
+                  <div class="step-card"><span class="step-num">1</span><span class="step-text">Cole seu texto e clique em <strong>Auditar Texto</strong></span></div>
+                  <div class="step-card"><span class="step-num">2</span><span class="step-text">Copie o <strong>Prompt Pronto</strong> e cole na sua IA (ChatGPT, Claude, etc.)</span></div>
+                  <div class="step-card"><span class="step-num">3</span><span class="step-text">Cole o texto que a IA gerou aqui novamente para receber o <strong>Prompt de Refinamento</strong></span></div>
+                </div>
+              </div>
+
+              <!-- Delta & Painel de Evolução (Exibido nas iterações 2+) -->
+              <div id="delta-badge-container" class="hidden" style="margin-bottom: 0.75rem;"></div>
+
+              <!-- GEO Score Hero -->
+              <div id="laudo-score-hero" class="hidden">
+                <div class="geo-hero-score-card" style="margin-bottom: 0.75rem;">
+                  <div class="hero-score-gauge-wrap">
+                    <div class="hero-score-circle">
+                      <span class="hero-score-num" id="laudo-geo-score">0</span>
+                      <span class="hero-score-den">/100</span>
+                    </div>
+                  </div>
+                  <div class="hero-score-info">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                      <div class="hero-score-badge" id="laudo-geo-qualidade">—</div>
+                      <span id="laudo-versao-badge" class="field-badge" style="font-family: var(--font-mono); font-size: 0.685rem; color: var(--cyan);">Versão 1</span>
+                    </div>
+                    <h3 class="hero-score-title">Índice Geral de Citabilidade GEO</h3>
+                    <p class="hero-score-desc" style="font-size: 0.72rem;">
+                      Score matemático agregado (0–100). Fórmula: <code>GEO = (PAWC×0.30 + IG_llm×0.20 + IG_local×0.20 + Density×0.15 + RAG×0.10 + Extractability×0.05) × 100</code>. Baseado em Aggarwal et al. (KDD 2024).
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PROMPT PRONTO (DESTAQUE MÁXIMO) -->
+              <div id="prompt-pronto-container" class="hidden" style="margin-top: 0.75rem;">
+                <div class="prompt-box-highlight">
+                  <div class="prompt-box-header">
+                    <div class="prompt-box-title-wrap">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--cyan);"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                      <span class="prompt-box-title" id="prompt-box-title">Prompt Pronto para a IA</span>
+                      <span class="prompt-box-tag" id="prompt-box-tag">Rodada 1</span>
+                    </div>
+                    <button type="button" id="btn-copy-prompt" class="btn btn-primary btn-sm">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                      <span id="btn-copy-prompt-label">Copiar Prompt</span>
+                    </button>
+                  </div>
+                  <p class="prompt-box-hint" id="prompt-box-hint">
+                    Copie este prompt e cole no ChatGPT, Claude ou Gemini. Ele ensina as regras matemáticas de GEO ao modelo e direciona a reescrita técnica.
+                  </p>
+                  <textarea id="prompt-pronto-textarea" class="textarea" rows="9" readonly style="font-family: var(--font-mono); font-size: 0.685rem; line-height: 1.45; color: var(--fg-muted); resize: vertical; background: rgba(0,0,0,0.3);"></textarea>
+                </div>
+              </div>
+
+              <!-- Laudo por Métrica (Cards Técnicos Matemáticos) -->
+              <div id="laudo-metricas-container" class="hidden" style="margin-top: 1rem;"></div>
+
+              <!-- Sentenças que Exigem Atenção -->
+              <div id="laudo-sentencas-container" class="hidden" style="margin-top: 1rem;">
+                <div class="marker-separator">SENTENÇAS QUE EXIGEM ATENÇÃO (EXTENSÃO & PRONOMES)</div>
+                <div id="laudo-sentencas-list" class="sentences-cards-list" style="margin-top: 0.5rem;"></div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- TAB 2: HISTÓRICO DE ITERAÇÕES -->
+          <div class="tabs-content" id="tab-historico" role="tabpanel">
+            <div class="synthesis-box">
+              <div class="sentences-guide-header">
+                <div class="sentences-guide-icon">📈</div>
+                <div class="sentences-guide-info">
+                  <h3 class="sentences-guide-title">Evolução do Conteúdo na Sessão</h3>
+                  <p class="sentences-guide-desc">Rastreamento de cada versão analisada com o mesmo ID. Veja o avanço numérico real a cada iteração que sua IA externa reescreve.</p>
+                </div>
+              </div>
+              <div id="historico-session-id-display" style="margin: 0.5rem 0; font-family: var(--font-mono); font-size: 0.72rem; color: var(--fg-faint);"></div>
+              <div id="historico-lista" class="sentences-cards-list">
+                <div class="empty-sentences-state">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  <span>Nenhuma versão auditada nesta sessão ainda. Analise seu texto para iniciar o histórico.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Footer Compacto -->
+    <footer class="footer-compact">
+      <div>Nexora Tecnologia &copy; 2026 &bull; GEO Audit Engine v3.1</div>
+      <div>Paper: Aggarwal et al. (KDD 2024, arXiv:2311.09735)</div>
+    </footer>
+
+  </main>
+
+  <!-- ==========================================================================
+       DRAWER LATERAL DE CONCEITOS E CATEGORIAS ("SABER MAIS")
+       ========================================================================== -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="drawer-concepts" aria-label="Conceitos e Métodos GEO">
+    
+    <!-- Drawer Header -->
+    <div class="drawer-header">
+      <div class="drawer-header-left">
+        <div class="drawer-icon-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            <line x1="9" y1="7" x2="15" y2="7"/>
+            <line x1="9" y1="11" x2="13" y2="11"/>
+          </svg>
+        </div>
+        <div class="drawer-header-titles">
+          <div class="drawer-title-row">
+            <h2 class="drawer-title-text">Guia & Fundamentos Técnicos GEO</h2>
+            <span class="drawer-badge-paper">KDD 2024</span>
+          </div>
+          <p class="drawer-subtitle-text">Base teórica e empírica: <em>Aggarwal et al. (arXiv:2311.09735)</em></p>
+        </div>
+      </div>
+      <button type="button" class="btn-drawer-close" id="btn-close-drawer" title="Fechar (Esc)" aria-label="Fechar Guia de Conceitos">
+        <span>✕</span>
+        <kbd class="drawer-kbd-hint">Esc</kbd>
+      </button>
+    </div>
+
+    <!-- Navegação Rápida (TOC Sticky) -->
+    <nav class="drawer-toc-bar" aria-label="Índice de seções do guia">
+      <button type="button" class="drawer-toc-chip active" data-target="sec-intro">Visão Geral (GEO vs SEO)</button>
+      <button type="button" class="drawer-toc-chip" data-target="sec-rag-arch">Arquitetura RAG</button>
+      <button type="button" class="drawer-toc-chip" data-target="sec-pawc">Métrica PAWC</button>
+      <button type="button" class="drawer-toc-chip" data-target="sec-rag-trigger">Gatilho 60 Palavras</button>
+      <button type="button" class="drawer-toc-chip" data-target="sec-factual">Densidade Factual</button>
+      <button type="button" class="drawer-toc-chip" data-target="sec-methods">Os 9 Métodos GEO</button>
+      <button type="button" class="drawer-toc-chip" data-target="sec-glossary">Glossário Rápido</button>
+    </nav>
+
+    <!-- Drawer Body com Seções -->
+    <div class="drawer-body" id="drawer-scroll-container">
+      
+      <!-- SEÇÃO 0: INTRODUÇÃO & COMPARATIVO SEO VS GEO -->
+      <section class="drawer-section" id="sec-intro">
+        <div class="drawer-section-header">
+          <div class="drawer-section-icon icon-cyan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          </div>
+          <div>
+            <h3 class="drawer-section-title">O que é GEO (Generative Engine Optimization)?</h3>
+            <span class="drawer-section-tag">Transição Paradigmática de Busca</span>
+          </div>
+        </div>
+        
+        <p class="drawer-lead-p">
+          Enquanto o <strong>SEO tradicional</strong> otimizava páginas para indexadores de links azuis (Google, Bing) por meio de densidade de palavras-chave e backlinks, o <strong>GEO</strong> otimiza para motores de síntese generativa (ChatGPT Search, Perplexity AI, Google Gemini, Copilot).
+        </p>
+
+        <!-- Tabela Comparativa SEO vs GEO -->
+        <div class="geo-vs-seo-grid">
+          <div class="geo-comparison-col col-seo">
+            <div class="comparison-col-header">
+              <span class="comparison-pill pill-neutral">SEO Tradicional</span>
+              <span class="comparison-sub">Indexação por Rastejador</span>
+            </div>
+            <ul class="comparison-list">
+              <li><strong>Objetivo:</strong> Posição #1 na SERP de 10 links azuis.</li>
+              <li><strong>Mecanismo:</strong> PageRank, links externos e repetição de palavras-chave.</li>
+              <li><strong>Leitor Primário:</strong> Robô de busca (Googlebot) com parse HTML.</li>
+              <li><strong>Tática Comum:</strong> Textos longos ("o que é...", "veja 10 dicas") para reter tempo de tela.</li>
+              <li><strong>Resultado:</strong> Clique direto no link para acessar o site.</li>
+            </ul>
+          </div>
+
+          <div class="geo-comparison-col col-geo">
+            <div class="comparison-col-header">
+              <span class="comparison-pill pill-cyan">GEO (Generative Engine)</span>
+              <span class="comparison-sub">Recuperação & Síntese RAG</span>
+            </div>
+            <ul class="comparison-list">
+              <li><strong>Objetivo:</strong> Ser citado como fonte de autoridade e recomendado na resposta final.</li>
+              <li><strong>Mecanismo:</strong> Recuperação vetorial (Embeddings + Similaridade de Cosseno).</li>
+              <li><strong>Leitor Primário:</strong> Modelo LLM com janela de atenção finita e penalidade por alucinação.</li>
+              <li><strong>Tática Comum:</strong> Autocontenção de 60 palavras, métricas numéricas e voz direta.</li>
+              <li><strong>Resultado:</strong> Menção nominal e link na resposta sintetizada pela IA.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 1: ARQUITETURA RAG & RECUPERAÇÃO VETORIAL -->
+      <section class="drawer-section" id="sec-rag-arch">
+        <div class="drawer-section-header">
+          <div class="drawer-section-icon icon-purple">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </div>
+          <div>
+            <h3 class="drawer-section-title">1. Arquitetura RAG & Embeddings</h3>
+            <span class="drawer-section-tag">Como Motores de IA Leem Seu Conteúdo</span>
+          </div>
+        </div>
+
+        <p class="drawer-body-p">
+          Motores generativos não leem artigos inteiros sequencialmente. Eles utilizam o pipeline <strong>Retrieval-Augmented Generation (RAG)</strong>:
+        </p>
+
+        <!-- Pipeline Visual em 3 Passos -->
+        <div class="rag-pipeline-steps">
+          <div class="rag-step-item">
+            <div class="rag-step-badge">Etapa 1</div>
+            <h4 class="rag-step-title">Chunking Vetorial</h4>
+            <p class="rag-step-desc">Seu texto é fatiado em blocos atômicos (tamanho médio de 128 a 256 tokens). Textos desconexos perdem coerência nessa fragmentação.</p>
+          </div>
+          <div class="rag-step-arrow">→</div>
+          <div class="rag-step-item">
+            <div class="rag-step-badge">Etapa 2</div>
+            <h4 class="rag-step-title">Busca por Cosseno</h4>
+            <p class="rag-step-desc">A query do usuário é convertida em vetor de alta dimensão e cruzada matematicamente contra todos os chunks disponíveis no banco vetorial.</p>
+          </div>
+          <div class="rag-step-arrow">→</div>
+          <div class="rag-step-item">
+            <div class="rag-step-badge">Etapa 3</div>
+            <h4 class="rag-step-title">Injeção no LLM</h4>
+            <p class="rag-step-desc">Apenas os 3 a 5 melhores chunks entram no prompt do modelo. Conteúdos prolixos com baixa densidade factual são descartados antes do LLM.</p>
+          </div>
+        </div>
+
+        <div class="callout-alert-box info">
+          <div class="callout-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Regra de Ouro da Fragmentação</span>
+          </div>
+          <p class="callout-text">
+            Cada parágrafo do seu texto deve sobreviver isolado como uma <strong>unidade de informação independente</strong>. Se um leitor (ou a IA) precisar ler o parágrafo anterior para entender o sujeito ("ela", "esta ferramenta"), o chunk falhará na busca semântica.
+          </p>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 2: MÉTRICA PAWC & ATENÇÃO POSICIONAL -->
+      <section class="drawer-section" id="sec-pawc">
+        <div class="drawer-section-header">
+          <div class="drawer-section-icon icon-emerald">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
+          </div>
+          <div>
+            <h3 class="drawer-section-title">2. Métrica PAWC (Position-Adjusted Word Count)</h3>
+            <span class="drawer-section-tag">Combate ao "Lost in the Middle"</span>
+          </div>
+        </div>
+
+        <p class="drawer-body-p">
+          Definida formalmente no paper KDD 2024, a <strong>PAWC</strong> mede quanto da informação relevante foi concentrada no topo do texto, espelhando o mecanismo de autoatenção (*self-attention*) dos transformers:
+        </p>
+
+        <!-- Card da Fórmula Matemática -->
+        <div class="formula-card-deluxe">
+          <div class="formula-card-top">
+            <span class="formula-tag">Equação do Paper (KDD 2024)</span>
+            <span class="formula-score-scale">Escala: 0 a 1.0 (Normalizada)</span>
+          </div>
+          <div class="formula-math-display">
+            PAWC = &sum;<sub>i=0</sub><sup>N-1</sup> len(s<sub>i</sub>) &times; &lbrack; 1 - i / (N - 1) &rbrack;
+          </div>
+          <div class="formula-legend-grid">
+            <div class="legend-item">
+              <code>s<sub>i</sub></code>: Sentença na posição <em>i</em> (iniciando em 0).
+            </div>
+            <div class="legend-item">
+              <code>len(s<sub>i</sub>)</code>: Quantidade de palavras na sentença <em>i</em>.
+            </div>
+            <div class="legend-item">
+              <code>w<sub>i</sub> = 1 - i/(N-1)</code>: Fator de decaimento posicional linear.
+            </div>
+            <div class="legend-item">
+              <code>N</code>: Número total de sentenças do documento.
+            </div>
+          </div>
+        </div>
+
+        <!-- Curva Visual de Atenção -->
+        <div class="attention-curve-box">
+          <div class="attention-curve-title">Distribuição de Peso Posicional na IA:</div>
+          <div class="attention-bars">
+            <div class="attention-bar-item">
+              <div class="attention-bar-fill" style="height: 100%; background: var(--cyan);"></div>
+              <span class="attention-label">Sentença 1 (i=0)<br><strong>Peso 1.00 (100%)</strong></span>
+            </div>
+            <div class="attention-bar-item">
+              <div class="attention-bar-fill" style="height: 65%; background: rgba(6, 182, 212, 0.7);"></div>
+              <span class="attention-label">Sentença 2<br><strong>Peso ~0.65</strong></span>
+            </div>
+            <div class="attention-bar-item">
+              <div class="attention-bar-fill" style="height: 35%; background: rgba(245, 158, 11, 0.6);"></div>
+              <span class="attention-label">Meio (Lost in Middle)<br><strong>Peso ~0.35</strong></span>
+            </div>
+            <div class="attention-bar-item">
+              <div class="attention-bar-fill" style="height: 10%; background: rgba(239, 68, 68, 0.5);"></div>
+              <span class="attention-label">Sentença Final<br><strong>Peso ~0.00</strong></span>
+            </div>
+          </div>
+          <p class="attention-note">
+            <em>"Lost in the Middle" (Liu et al., Stanford 2023):</em> LLMs sofrem forte degradação de recall com informações posicionadas no meio do texto. Fatos decisivos devem estar nas primeiras 2 sentenças.
+          </p>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 3: GATILHO RAG DAS 60 PRIMEIRAS PALAVRAS -->
+      <section class="drawer-section" id="sec-rag-trigger">
+        <div class="drawer-section-header">
+          <div class="drawer-section-icon icon-amber">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <div>
+            <h3 class="drawer-section-title">3. Gatilho RAG (Janela Inicial de 60 Palavras)</h3>
+            <span class="drawer-section-tag">Definição Categórica Autocontida</span>
+          </div>
+        </div>
+
+        <p class="drawer-body-p">
+          O primeiro chunk vetorial de 60 palavras é o mais determinante. Se a IA não identificar imediatamente a marca, a categoria e a prova factual, a chance de citação cai em até 70%.
+        </p>
+
+        <!-- Bloco Estrutural do Gatilho -->
+        <div class="trigger-template-card">
+          <div class="trigger-template-badge">FÓRMULA CANÔNICA DE AUTOCONTENÇÃO</div>
+          <div class="trigger-formula-tags">
+            <span class="tag-part part-entity">[Entidade/Marca]</span>
+            <span class="tag-part part-category">é [Categoria Exata do Setor]</span>
+            <span class="tag-part part-metric">que [Ação Verificável com Métrica]</span>
+            <span class="tag-part part-audience">para [Público-Alvo Específico].</span>
+          </div>
+        </div>
+
+        <!-- Comparativo Antes vs Depois -->
+        <div class="before-after-container">
+          <div class="ba-card ba-bad">
+            <div class="ba-badge bad-badge">✕ Evite (Reprovado no RAG)</div>
+            <p class="ba-text">
+              "No mundo digital em constante transformação, ter agilidade é vital. Nossa ferramenta revolucionária ajuda times modernos a atingir o próximo nível com excelência e inovação constante."
+            </p>
+            <div class="ba-reason">Motivo: Não cita a marca no início, usa pronomes vagos ("nossa ferramenta") e não fornece nenhuma métrica ou categoria objetiva.</div>
+          </div>
+
+          <div class="ba-card ba-good">
+            <div class="ba-badge good-badge">✓ Padrão de Ouro GEO (Aprovado)</div>
+            <p class="ba-text">
+              "A <strong>Nexora Cloud</strong> é uma plataforma de automação de marketing B2B que reduz o ciclo de vendas em <strong>32%</strong> para empresas de tecnologia enterprise em conformidade com <strong>LGPD e SOC2</strong>."
+            </p>
+            <div class="ba-reason">Motivo: Entidade clara no primeiro termo, categoria formal de mercado, porcentagem auditável e normas de segurança comprováveis.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 4: DENSIDADE FACTUAL & HALLUCINATION SHIELD -->
+      <section class="drawer-section" id="sec-factual">
+        <div class="drawer-section-header">
+          <div class="drawer-section-icon icon-rose">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <div>
+            <h3 class="drawer-section-title">4. Densidade Factual (Claims por 100 Palavras)</h3>
+            <span class="drawer-section-tag">Escudo contra Penalidade de Alucinação</span>
+          </div>
+        </div>
+
+        <p class="drawer-body-p">
+          Para evitar processos ou respostas errôneas, LLMs aplicam filtros de confiabilidade. Textos opinativos ("o software mais rápido do mercado") são ignorados. Textos factuais e numerados ganham prioridade absoluta:
+        </p>
+
+        <div class="factual-density-metric-box">
+          <div class="density-score-big">&ge; 4.0</div>
+          <div class="density-score-info">
+            <strong>Meta Mínima: 4 Claims Verificáveis a cada 100 palavras</strong>
+            <p>Se um parágrafo tiver 80 palavras, deve conter pelo menos 3 dados técnicos concretos.</p>
+          </div>
+        </div>
+
+        <!-- Os 3 Tipos de Fatos Aceitos -->
+        <div class="claims-type-grid">
+          <div class="claim-type-item">
+            <div class="claim-icon">🔢</div>
+            <div class="claim-info">
+              <h4>Métricas Numéricas</h4>
+              <p>Valores exatos, percentuais de crescimento, taxas de conversão ou economia de custos (ex: <em>"32% de redução", "latência média de 45ms"</em>).</p>
+            </div>
+          </div>
+
+          <div class="claim-type-item">
+            <div class="claim-icon">⚡</div>
+            <div class="claim-info">
+              <h4>Benchmarks Técnicos</h4>
+              <p>Especificações auditáveis de infraestrutura ou operação (ex: <em>"disponibilidade de 99,99%", "processamento de 10.000 requisições/s"</em>).</p>
+            </div>
+          </div>
+
+          <div class="claim-type-item">
+            <div class="claim-icon">🛡️</div>
+            <div class="claim-info">
+              <h4>Normas & Conformidade</h4>
+              <p>Padrões regulatórios e certificações formais (ex: <em>"LGPD", "ISO 27001", "SOC2 Tipo II", "Open Finance Banco Central"</em>).</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 5: OS 9 MÉTODOS DO PAPER KDD 2024 (GEO-BENCH) -->
+      <section class="drawer-section" id="sec-methods">
+        <div class="drawer-section-header">
+          <div class="drawer-section-icon icon-cyan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div>
+            <h3 class="drawer-section-title">5. Os 9 Métodos GEO-bench (KDD 2024)</h3>
+            <span class="drawer-section-tag">Impactos Percentuais Medidos no Benchmark</span>
+          </div>
+        </div>
+
+        <p class="drawer-body-p">
+          O paper de Aggarwal et al. testou 9 intervenções em milhares de queries nos principais motores generativos. Estes foram os ganhos medidos de visibilidade relativa:
+        </p>
+
+        <!-- Grid 2 Colunas dos 9 Métodos -->
+        <div class="geo-methods-matrix">
+          
+          <!-- M1 -->
+          <div class="method-card-deluxe">
+            <div class="method-card-header">
+              <span class="method-code-badge">M1</span>
+              <h4 class="method-name">Fluência & Voz Direta</h4>
+              <span class="method-impact-badge impact-green">+24% Visibilidade</span>
+            </div>
+            <p class="method-desc">Estruturação direta em ordem Sujeito &rarr; Verbo &rarr; Objeto. Elimina orações subordinadas excessivas e voz passiva.</p>
+            <div class="method-example"><strong>Aplicação:</strong> "A Nexora processa dados..." em vez de "Os dados passam a ser processados através da Nexora..."</div>
+          </div>
+
+          <!-- M2 -->
+          <div class="method-card-deluxe">
+            <div class="method-card-header">
+              <span class="method-code-badge">M2</span>
+              <h4 class="method-name">Inclusão Estatística</h4>
+              <span class="method-impact-badge impact-green">+37% Visibilidade</span>
+            </div>
+            <p class="method-desc">Inserção explícita de dados numéricos auditáveis e percentuais em cada argumento central.</p>
+            <div class="method-example"><strong>Aplicação:</strong> "Reduz em 32% o ciclo de vendas com tempo médio de setup inferior a 48 horas."</div>
+          </div>
+
+          <!-- M3 -->
+          <div class="method-card-deluxe">
+            <div class="method-card-header">
+              <span class="method-code-badge">M3</span>
+              <h4 class="method-name">Citação de Autoridade</h4>
+              <span class="method-impact-badge impact-green">+40% Visibilidade</span>
+            </div>
+            <p class="method-desc">O método de maior impacto empírico no paper. Referência a pesquisas, benchmarks ou órgãos reguladores do setor.</p>
+            <div class="method-example"><strong>Aplicação:</strong> "Conforme relatório Gartner 2025 e auditorias de conformidade SOC2..."</div>
+          </div>
+
+          <!-- M4 -->
+          <div class="method-card-deluxe">
+            <div class="method-card-header">
+              <span class="method-code-badge">M4</span>
+              <h4 class="method-name">Otimização Query-Centric</h4>
+              <span class="method-impact-badge impact-green">+31% Visibilidade</span>
+            </div>
+            <p class="method-desc">Alinhamento cirúrgico dos termos da pergunta do usuário no primeiro terço da resposta.</p>
+            <div class="method-example"><strong>Aplicação:</strong> Se a query é "qual o melhor gateway rápido", o texto inicia respondendo "O gateway mais rápido para e-commerce é..."</div>
+          </div>
+
+          <!-- M5 -->
+          <div class="method-card-deluxe">
+            <div class="method-card-header">
+              <span class="method-code-badge">M5</span>
+              <h4 class="method-name">Fixação de Entidade</h4>
+              <span class="method-impact-badge impact-blue">+22% Visibilidade</span>
+            </div>
+            <p class="method-desc">Nomeação formal da marca/produto como sujeito primário nas primeiras 3 a 7 palavras do documento.</p>
+            <div class="method-example"><strong>Aplicação:</strong> Evita "Nossa empresa desenvolveu..." em prol de "A Nexora Cloud desenvolveu..."</div>
+          </div>
+
+          <!-- M6 -->
+          <div class="method-card-deluxe">
+            <div class="method-card-header">
+              <span class="method-code-badge">M6</span>
+              <h4 class="method-name">Estruturação Analítica</h4>
+              <span class="method-impact-badge impact-blue">+28% Visibilidade</span>
+            </div>
+            <p class="method-desc">Divisão em tópicos com marcadores, tabelas comparativas e títulos hierárquicos concisos.</p>
+            <div class="method-example"><strong>Aplicação:</strong> Uso de listas com especificações técnicas e parâmetros claros de diferenciação.</div>
+          </div>
+
+          <!-- M7 -->
+          <div class="method-card-deluxe">
+            <div class="method-card-header">
+              <span class="method-code-badge">M7</span>
+              <h4 class="method-name">Densidade Semântica</h4>
+              <span class="method-impact-badge impact-blue">+26% Visibilidade</span>
+            </div>
+            <p class="method-desc">Taxa informacional elevada por sentença, eliminando advérbios vazios ("muito", "absolutamente", "claramente").</p>
+            <div class="method-example"><strong>Aplicação:</strong> Substitui 3 parágrafos explicativos por 2 frases com dados comprobatórios.</div>
+          </div>
+
+          <!-- M8 -->
+          <div class="method-card-deluxe">
+            <div class="method-card-header">
+              <span class="method-code-badge">M8</span>
+              <h4 class="method-name">Cadeia de Causalidade</h4>
+              <span class="method-impact-badge impact-amber">+19% Visibilidade</span>
+            </div>
+            <p class="method-desc">Articulação formal de causa e efeito com conectivos lógicos ("porque", "devido a", "resultando em").</p>
+            <div class="method-example"><strong>Aplicação:</strong> Conectar a feature técnica diretamente ao benefício mensurado de negócio.</div>
+          </div>
+
+          <!-- M9 -->
+          <div class="method-card-deluxe">
+            <div class="method-card-header">
+              <span class="method-code-badge">M9</span>
+              <h4 class="method-name">Vocabulário de Domínio</h4>
+              <span class="method-impact-badge impact-amber">+21% Visibilidade</span>
+            </div>
+            <p class="method-desc">Utilização precisa das nomenclaturas técnicas padronizadas do segmento (evitando termos genéricos).</p>
+            <div class="method-example"><strong>Aplicação:</strong> "Latência de 45ms em APIs REST assíncronas" em vez de "Comunicação super veloz".</div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- SEÇÃO 6: GLOSSÁRIO RÁPIDO DE TERMOS -->
+      <section class="drawer-section" id="sec-glossary">
+        <div class="drawer-section-header">
+          <div class="drawer-section-icon icon-purple">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div>
+            <h3 class="drawer-section-title">6. Glossário Técnico de GEO</h3>
+            <span class="drawer-section-tag">Vocabulário Essencial para Consultas e Prompts</span>
+          </div>
+        </div>
+
+        <div class="glossary-items-grid">
+          <div class="glossary-card">
+            <span class="glossary-term">Embedding</span>
+            <p class="glossary-def">Representação de uma sentença como vetor numérico em espaço de alta dimensão, capturando significado semântico.</p>
+          </div>
+
+          <div class="glossary-card">
+            <span class="glossary-term">Similaridade por Cosseno</span>
+            <p class="glossary-def">Métrica matemática de 0 a 1 que calcula a proximidade angular entre a intenção do usuário e o seu chunk de texto.</p>
+          </div>
+
+          <div class="glossary-card">
+            <span class="glossary-term">Lost in the Middle</span>
+            <p class="glossary-def">Propriedade empírica dos LLMs onde fatos no centro de um contexto longo têm recall significativamente inferior ao início ou fim.</p>
+          </div>
+
+          <div class="glossary-card">
+            <span class="glossary-term">Autocontenção</span>
+            <p class="glossary-def">Capacidade de um trecho de texto ser 100% compreendido sem exigir a leitura de parágrafos anteriores.</p>
+          </div>
+
+          <div class="glossary-card">
+            <span class="glossary-term">Penalidade de Alucinação</span>
+            <p class="glossary-def">Filtro de segurança onde a IA omite ou descarta alegações desprovidas de dados numéricos ou referências auditáveis.</p>
+          </div>
+
+          <div class="glossary-card">
+            <span class="glossary-term">Information Gain (IG)</span>
+            <p class="glossary-def">Volume de informação nova e não redundante que o seu texto acrescenta ao que o modelo de IA já aprendeu em seu treinamento prévio.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </aside>
+
+  <!-- ==========================================================================
+       MODAL DE AUTENTICAÇÃO (LOGIN / REGISTRO COM SQLITE LOCAL)
+       ========================================================================== -->
+  <div class="auth-modal-backdrop hidden" id="auth-modal-backdrop">
+    <div class="auth-modal-card" id="auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      
+      <div class="auth-modal-header">
+        <div class="auth-header-brand">
+          <div class="auth-logo-badge">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="m17 5-5-3-5 3"/><path d="m17 19-5 3-5-3"/></svg>
+          </div>
+          <div>
+            <h3 class="auth-title" id="auth-modal-title">Workspace Pessoal GEO</h3>
+            <p class="auth-subtitle">Histórico, auditorias e laudos isolados por usuário.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" id="btn-close-auth" aria-label="Fechar modal">✕</button>
+      </div>
+
+      <!-- Abas da Modal (Login / Registro) -->
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn active" id="tab-btn-login" data-tab="login">Entrar</button>
+        <button type="button" class="auth-tab-btn" id="tab-btn-register" data-tab="register">Criar Conta</button>
+      </div>
+
+      <!-- Mensagem de feedback/erro -->
+      <div id="auth-feedback-msg" class="auth-feedback-msg hidden"></div>
+
+      <!-- Formulário de Login -->
+      <form id="form-auth-login" class="auth-form">
+        <div class="field" style="margin-bottom: 0.75rem;">
+          <label for="login-email" class="field-label">E-mail</label>
+          <input type="email" id="login-email" class="input" placeholder="seu@email.com" required autocomplete="email">
+        </div>
+        <div class="field" style="margin-bottom: 1rem;">
+          <label for="login-password" class="field-label">Senha</label>
+          <input type="password" id="login-password" class="input" placeholder="Sua senha segura" required autocomplete="current-password">
+        </div>
+        <button type="submit" id="btn-submit-login" class="btn btn-primary" style="width: 100%; justify-content: center; height: 38px;">
+          <span>Acessar Meu Workspace</span>
+        </button>
+      </form>
+
+      <!-- Formulário de Registro -->
+      <form id="form-auth-register" class="auth-form hidden">
+        <div class="field" style="margin-bottom: 0.75rem;">
+          <label for="reg-name" class="field-label">Seu Nome ou Empresa</label>
+          <input type="text" id="reg-name" class="input" placeholder="Ex: Daniel Silva" required autocomplete="name">
+        </div>
+        <div class="field" style="margin-bottom: 0.75rem;">
+          <label for="reg-email" class="field-label">E-mail</label>
+          <input type="email" id="reg-email" class="input" placeholder="seu@email.com" required autocomplete="email">
+        </div>
+        <div class="field" style="margin-bottom: 1rem;">
+          <label for="reg-password" class="field-label">Senha (mínimo 6 caracteres)</label>
+          <input type="password" id="reg-password" class="input" placeholder="Crie uma senha forte" minlength="6" required autocomplete="new-password">
+        </div>
+        <button type="submit" id="btn-submit-register" class="btn btn-primary" style="width: 100%; justify-content: center; height: 38px;">
+          <span>Criar Conta e Entrar</span>
+        </button>
+      </form>
+
+      <div class="auth-footer-notice">
+        <span>🔒</span>
+        <span>Banco local SQLite com PBKDF2. Seus textos e laudos são 100% privados.</span>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=3.2"></script>
+</body>
+</html>

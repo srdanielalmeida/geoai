@@ -1,0 +1,37 @@
+# Ambientes virtuais e cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Variáveis de ambiente e segredos
+.env
+.env.local
+.env.*.local
+
+# Banco de dados e logs locais
+*.db
+*.db-shm
+*.db-wal
+sessions/
+geo_output.json
+
+# Testes e IDE
+.pytest_cache/
+.vscode/
+.idea/
+.agents/
+skills-lock.json
+.github/GEO-optim/
+
+# Sistema operacional
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
