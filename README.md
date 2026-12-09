@@ -1,119 +1,119 @@
-# Nexora GEO Audit Engine — Generative Engine Optimization v3.3
+# geoai — Deterministic Generative Engine Optimization (GEO) Engine
 
 <div align="center">
-  <img src="https://img.shields.io/badge/Release-v3.3--Production-06b6d4?style=for-the-badge&logo=fastapi&logoColor=white" alt="Version 3.3" />
-  <img src="https://img.shields.io/badge/Architecture-FastAPI%20%2B%20Vanilla%20JS%20%2B%20SQLite-10b981?style=for-the-badge&logo=python&logoColor=white" alt="Architecture" />
-  <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License MIT" />
-  <img src="https://img.shields.io/badge/Scientific%20Benchmark-KDD%202024%20Paper-8b5cf6?style=for-the-badge" alt="KDD 2024" />
-  <img src="https://img.shields.io/badge/Calculations-Purely%20Deterministic%20(Local)-f59e0b?style=for-the-badge" alt="Deterministic" />
+
+[![PyPI version](https://img.shields.io/pypi/v/geoai.svg)](https://pypi.org/project/geoai/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/srdanielalmeida/geoai/actions/workflows/ci.yml/badge.svg)](https://github.com/srdanielalmeida/geoai/actions/workflows/ci.yml)
+
 </div>
 
-<br />
-
-> **Auditor matemático determinístico e gerador de prompts iterativos para maximizar a citabilidade de textos em motores de busca generativos (ChatGPT Search, Perplexity AI, Google Gemini e Microsoft Copilot).**
-> Base teórica e empírica fundamentada no artigo de Aggarwal et al. (*KDD 2024*, arXiv:2311.09735).
+> **Deterministic mathematical auditor and iterative prompt generator for maximizing content citability in generative search engines (ChatGPT Search, Perplexity AI, Google Gemini, and Copilot).**
+> Grounded in *GEO: Generative Engine Optimization* (Aggarwal et al., **KDD 2024**, [`arXiv:2311.09735`](https://arxiv.org/abs/2311.09735)).
 
 ---
 
-## 🎯 Por que GEO (Generative Engine Optimization)?
+## Why GEO?
 
-Enquanto o **SEO tradicional** foi concebido para ranquear links azuis no Google por meio de palavras-chave repetitivas e backlinks, o **GEO** atua sobre motores de **RAG (Retrieval-Augmented Generation)**:
+Traditional SEO optimizes for ten blue links via keyword frequency and backlinks. **Generative Engine Optimization (GEO)** optimizes for **RAG (Retrieval-Augmented Generation)** pipelines:
 
-* **Janela de atenção finita:** Modelos LLM priorizam tokens nos primeiros chunks semânticos (*Attention Decay*).
-* **Fator de Alucinação:** LLMs descartam parágrafos puramente promocionais e privilegiam dados numéricos, percentuais auditáveis e citações autoritativas.
-* **Autocontenção Atômica:** Textos otimizados para GEO sobrevivem à fragmentação (*chunking*) em bases vetoriais sem perder o sujeito ou a clareza factual.
-
----
-
-## ⚡ Principais Funcionalidades
-
-- **🧮 Auditoria Matemática Determinística (0 a 100):**
-  - **Métrica PAWC (*Position-Adjusted Word Count*):** Mede a concentração de termos-chave e intenção no terço inicial do texto.
-  - **Gatilho de 60 Palavras (RAG Chunking):** Avalia se o parágrafo inicial é uma definição categórica autocontida.
-  - **Densidade Semântica & Factual:** Quantifica dados numéricos, métricas de negócio e conformidades regulatórias (LGPD, SOC2, etc.).
-  - **Diversidade Léxica & Causalidade:** Diagnostica a riqueza vocabular e a clareza de causa-efeito.
-
-- **🤖 Prompt de Refinamento Pronto para IAs:**
-  - A ferramenta não altera o texto subjetivamente: ela emite um **laudo técnico** e um **prompt parametrizado** que ensina os princípios de GEO para qualquer IA externa (ChatGPT, Claude, Gemini, etc.).
-
-- **🔄 Sistema de Sessões e Cálculo de Delta Evolutivo:**
-  - Ao colar de volta o texto reescrito pela IA externa na mesma sessão, o motor calcula automaticamente a **evolução percentual (Delta Δ)** entre versões e adapta o próximo prompt de refinamento.
-
-- **📚 Guia Técnico Completo Integrado:**
-  - Drawer lateral interativo com a fundamentação dos 9 métodos GEO-bench, equações matemáticas e glossário de termos RAG.
-
-- **🔒 Workspace com Autenticação e SQLite Local:**
-  - Isolamento de histórico e auditorias por usuário com hash PBKDF2 e tokens de sessão.
+- **Positional Attention Decay (PAWC):** LLMs disproportionately weight facts and entity definitions located in the opening sentences.
+- **60-Word Primary RAG Chunk:** Vector chunkers frequently isolate the first ~60 words as the primary retrieval anchor.
+- **Factual Density & Extractability:** Models penalize vague marketing fluff and reward self-contained sentences rich in verifiable numbers, entities, and causal claims.
 
 ---
 
-## 🏗️ Arquitetura do Projeto
+## Audit & Optimization Flow
 
-```
-GEO/
-├── app.py                     # Servidor FastAPI com rotas REST e controle de sessões
-├── geo_auditor.py             # Motor de cálculo matemático determinístico (PAWC, Factual, RAG)
-├── geo_db.py                  # Camada de banco de dados SQLite local com hash de senhas
-├── geo_rewriter_agent.py      # Módulo runner e CLI complementar
-├── static/
-│   ├── index.html             # Interface minimalista inspirada em Base UI / shadcn devtools
-│   ├── style.css              # Sistema de design responsivo com paleta Zinc e Cyan
-│   └── app.js                 # Lógica de interface, manipulação de estado, abas e requisições
-├── requirements.txt           # Dependências de execução
-└── README.md                  # Documentação técnica do projeto
+```mermaid
+flowchart LR
+    A["Input<br/>(URL, File, or Text)"] --> B["HTML / Text Extraction<br/>(Metadata + Clean Body)"]
+    B --> C["Deterministic Metrics<br/>(PAWC, Extractability,<br/>Claims Density, 60w RAG)"]
+    C --> D["Composite GEO Score<br/>(0–100 + Breakdown)"]
+    D --> E["Educational Report<br/>& Iterative Prompt"]
+    E --> F["CLI / JSON Output<br/>or Python API"]
 ```
 
 ---
 
-## 🚀 Como Executar Localmente
+## Installation
 
-### 1. Clonar o repositório
+Install the lightweight core package (zero external LLM dependencies required for deterministic auditing):
+
+```bash
+pip install geoai
+```
+
+Optional extras for the FastAPI web UI or Gemini rewriter agent:
+
+```bash
+pip install "geoai[web]"   # FastAPI + Uvicorn web backend
+pip install "geoai[llm]"   # Google GenAI SDK + python-dotenv
+pip install "geoai[all]"   # Full suite including dev tools
+```
+
+---
+
+## CLI Usage
+
+### Audit a URL or local file
+
+```bash
+# Audit a live web page (extracts title, meta description, and visible content)
+geoai audit https://danielalmeida.org --query "AI Systems Engineer"
+
+# Audit a local Markdown or text file and output structured JSON
+geoai audit article.md --json
+```
+
+### Generate an optimization prompt
+
+```bash
+# Generate a ready-to-paste optimization prompt from a file
+geoai generate-prompt article.md --query "vector database RAG"
+
+# Or pass inline text directly
+geoai generate-prompt --text "Our platform helps teams automate workflows faster."
+```
+
+---
+
+## Python Library Usage
+
+```python
+from geoai import analisar_texto
+
+text = (
+    "Nexora GEO Engine computes deterministic PAWC scores with 100% reproducibility. "
+    "Aggarwal et al. (KDD 2024) showed up to 40% visibility gains in generative search."
+)
+
+report = analisar_texto(text, query_alvo="deterministic GEO audit")
+
+print("GEO Score:", report["metricas"]["geo_score"])
+print("Quality:", report["metricas"]["geo_qualidade"])
+print("PAWC:", report["metricas"]["pawc_normalizado"])
+print(report["prompt_pronto"])
+```
+
+---
+
+## Development & Testing
+
 ```bash
 git clone https://github.com/srdanielalmeida/geoai.git
 cd geoai
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+pytest -v
 ```
-
-### 2. Criar e ativar o ambiente virtual (opcional, mas recomendado)
-```bash
-python -m venv venv
-
-# No Windows:
-venv\Scripts\activate
-
-# No Linux/macOS:
-source venv/bin/activate
-```
-
-### 3. Instalar dependências
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Iniciar o servidor
-```bash
-uvicorn app:app --host 127.0.0.1 --port 8000 --reload
-```
-
-Acesse no seu navegador: **`http://127.0.0.1:8000`**
 
 ---
 
-## 📖 Como Usar o Fluxo de Otimização
+## Academic Reference & License
 
-1. **Cole o Texto:** Insira o texto institucional, artigo técnico ou página de produto na coluna de entrada.
-2. **Auditar Texto:** O motor calcula as métricas matemáticas e gera o laudo instantaneamente.
-3. **Copiar Prompt:** Clique em **"Copiar Prompt"** e cole no seu modelo de IA de preferência (ChatGPT, Claude ou Gemini).
-4. **Iterar e Evoluir:** Cole a resposta gerada pela IA de volta na mesma sessão para acompanhar a subida do GEO Score e os ganhos em PAWC e densidade.
-
----
-
-## 📑 Referência Acadêmica
-
-* **Paper:** Aggarwal, P. et al. (*GEO: Generative Engine Optimization*). KDD 2024. [arXiv:2311.09735](https://arxiv.org/abs/2311.09735).
-* **Projeto & Direção:** [Nexora Tecnologia](https://nexoratecnologia.com)
-
----
-
-## ⚖️ Licença
-
-Distribuído sob a licença MIT. Consulte `LICENSE` para mais informações.
+- **Paper:** Aggarwal, P. et al. *GEO: Generative Engine Optimization*. KDD 2024. [`arXiv:2311.09735`](https://arxiv.org/abs/2311.09735).
+- **Author:** [Daniel Almeida](https://danielalmeida.org) — [Nexora Tecnologia](https://nexoratecnologia.com).
+- **License:** Distributed under the [MIT License](LICENSE).
