@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geoai"
+version = "0.1.0"
+description = "Deterministic Generative Engine Optimization (GEO) audit engine and iterative prompt generator grounded in KDD 2024 research."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "Daniel Almeida", email = "danieldanieldaniel416207@gmail.com" },
+]
+keywords = [
+    "geo",
+    "generative-engine-optimization",
+    "llm",
+    "rag",
+    "seo",
+    "ai-search",
+    "information-retrieval",
+    "pawc",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []
+
+[project.optional-dependencies]
+llm = [
+    "google-genai>=1.0.0",
+    "python-dotenv>=1.0.0",
+]
+web = [
+    "fastapi>=0.100.0",
+    "uvicorn>=0.20.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "build>=1.2.0",
+    "twine>=5.0.0",
+]
+all = [
+    "geoai[llm,web,dev]",
+]
+
+[project.scripts]
+geoai = "geoai.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/srdanielalmeida/geoai"
+Repository = "https://github.com/srdanielalmeida/geoai"
+Issues = "https://github.com/srdanielalmeida/geoai/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -7,7 +7,11 @@ __pycache__/
 env/
 venv/
 .venv/
+.venv_build/
 ENV/
+build/
+dist/
+*.egg-info/
 
 # Variáveis de ambiente e segredos
 .env
