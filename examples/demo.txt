@@ -1,0 +1,1 @@
+Nexora GEO Engine audits 100% of RAG chunks in 10ms using KDD 2024 metrics. FastAPI and PostgreSQL pgvector reduce query latency to 12ms in production benchmarks. Docker containers deployed via Coolify guarantee reproducible builds across environments.
