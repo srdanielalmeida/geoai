@@ -41,13 +41,19 @@ flowchart LR
 
 ## Install
 
-> **Distribution status:** the PyPI project name `geoai` is already used by an unrelated package, so this project is **not published under that name**. Install from source:
+Published as **`nexora-geoai`** on PyPI (providing the `geoai` CLI and `import geoai` module):
 
 ```bash
-pip install "git+https://github.com/srdanielalmeida/geoai.git"
+pip install nexora-geoai
 ```
 
-Optional extras: `pip install "geoai[web] @ git+https://github.com/srdanielalmeida/geoai.git"` (FastAPI UI) and `[llm]` (Gemini rewriter agent).
+Optional extras:
+
+```bash
+pip install "nexora-geoai[web]"   # FastAPI + Uvicorn web UI
+pip install "nexora-geoai[llm]"   # Google GenAI SDK + python-dotenv
+pip install "nexora-geoai[all]"   # Full suite including dev tools
+```
 
 ## CLI
 
